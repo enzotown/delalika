@@ -13,6 +13,9 @@
 (function () {
   'use strict';
 
+  // Skolappar's snippet (kotten.js from skolappar.org) counts rounds for class mode; nothing else is sent
+  const report = (name, value) => window.skolappar?.event(name, value);
+
   var cv = document.getElementById('c');
   var ctx = cv.getContext('2d');
   var errs = [];
@@ -61,7 +64,8 @@
     fas: 'intro', ri: 0, bowl: [], plates: [[], [], []],
     nid: 1, drag: null, stjarnor: 0, tid: 0, saidT: -1,
     hintKey: '', glowIdx: -1, glowT: 0, gnistor: [],
-    timers: [], sel: null
+    timers: [], sel: null,
+    ojamn: false, forsta: 0   /* this sharing needed a hint; sharings done without one */
   };
 
   /* ---------------- ljud ---------------- */
@@ -613,6 +617,8 @@
   function startSpel() {
     G.fas = 'spel'; G.ri = 0; G.stjarnor = 0; G.drag = null;
     G.hintKey = ''; G.glowIdx = -1; G.glowT = 0; G.saidT = -1; G.tid = 0;
+    G.ojamn = false; G.forsta = 0;
+    report('round_start');   // a round = the five sharings, up to the party
     newBowl(RUNDOR[0].antal);
     layout();
     say('Dela ut ett bär i taget. Alla ska få lika många.', true);
@@ -623,6 +629,7 @@
     if (G.ri >= RUNDOR.length) {
       G.ri = RUNDOR.length - 1;
       G.fas = 'fest';
+      report('round_done', Math.round(100 * G.forsta / RUNDOR.length));
       newBowl(12);
       G.drag = null; G.glowIdx = -1;
       layout();
@@ -636,6 +643,7 @@
     }
     G.fas = 'spel';
     G.drag = null; G.hintKey = ''; G.glowIdx = -1; G.glowT = 0; G.saidT = -1; G.tid = 0;
+    G.ojamn = false;
     newBowl(RUNDOR[G.ri].antal);
     layout();
     say('Dela ut ett bär i taget. Alla ska få lika många.', true);
@@ -666,6 +674,8 @@
       G.glowT = 2.6;
       if (G.hintKey !== key + '|ojamn') {
         G.hintKey = key + '|ojamn';
+        G.ojamn = true;
+        report('hint');   // not equal: the child is shown who has the most
         nej();
         say('Nästan! Alla ska ha lika många.', true);
         efter(1500, function () {
@@ -677,6 +687,7 @@
 
   function vinst(n, rest) {
     G.fas = 'klar';
+    if (!G.ojamn) G.forsta++;
     G.drag = null; G.glowIdx = -1; G.glowT = 0;
     G.stjarnor = Math.min(5, G.stjarnor + 1);
     pling();
